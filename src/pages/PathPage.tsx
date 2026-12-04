@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { PortalSwitcher } from '../components/PortalSwitcher/PortalSwitcher'
 import { AppBar, Pill } from '../components/ui'
 import { UNITS, lessonsInUnit } from '../lib/curriculum'
+import { useLoadFailure } from '../lib/load'
 import { getAllLessonProgress } from '../lib/pathProgress'
 import type { LessonProgress, LessonStatus } from '../lib/db/types'
 import styles from './PathPage.module.css'
@@ -25,6 +26,7 @@ function subtitleFor(status: LessonStatus, progress: LessonProgress | undefined)
 export function PathPage() {
   const navigate = useNavigate()
   const [progressMap, setProgressMap] = useState<Record<string, LessonProgress> | null>(null)
+  const fail = useLoadFailure()
 
   useEffect(() => {
     let cancelled = false
@@ -37,11 +39,13 @@ export function PathPage() {
         return
       }
       setProgressMap(map)
+    }, (error: unknown) => {
+      if (!cancelled) fail(error)
     })
     return () => {
       cancelled = true
     }
-  }, [navigate])
+  }, [navigate, fail])
 
   if (!progressMap) {
     return (

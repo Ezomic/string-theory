@@ -5,6 +5,7 @@ import { PortalSwitcher } from '../components/PortalSwitcher/PortalSwitcher'
 import { getAll, getOne } from '../lib/db/db'
 import type { CurriculumLesson } from '../lib/curriculum'
 import { lessonsInUnit, unitFor } from '../lib/curriculum'
+import { useLoadFailure } from '../lib/load'
 import { findCurrentLesson, getAllLessonProgress } from '../lib/pathProgress'
 import { TOOLS } from '../lib/tools'
 import type { PlacementResult, Streak, UserProfile } from '../lib/db/types'
@@ -30,6 +31,7 @@ interface HomeData {
 export function HomePage() {
   const navigate = useNavigate()
   const [data, setData] = useState<HomeData | null>(null)
+  const fail = useLoadFailure()
 
   useEffect(() => {
     let cancelled = false
@@ -67,11 +69,13 @@ export function HomePage() {
       })
     }
 
-    load()
+    load().catch((error: unknown) => {
+      if (!cancelled) fail(error)
+    })
     return () => {
       cancelled = true
     }
-  }, [navigate])
+  }, [navigate, fail])
 
   if (!data) {
     return (

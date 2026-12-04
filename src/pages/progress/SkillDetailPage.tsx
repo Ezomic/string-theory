@@ -4,6 +4,7 @@ import { AppBar, BigIcon, Button, Card, Pill } from '../../components/ui'
 import { getAll } from '../../lib/db/db'
 import type { DrillResult, SkillProgress } from '../../lib/db/types'
 import { DRILL_CATEGORIES, statsForCategory, type DrillCategory } from '../../lib/earTraining'
+import { runLoad, useLoadFailure } from '../../lib/load'
 import { skillMetaFor } from '../../lib/progress'
 import styles from './SkillDetailPage.module.css'
 
@@ -40,15 +41,21 @@ export function SkillDetailPage() {
   const { skillKey } = useParams()
   const [state, setState] = useState<SkillState | undefined>(undefined)
 
+  const fail = useLoadFailure()
+
   useEffect(() => {
     if (!skillKey) return
-    Promise.all([getAll('skillProgress'), getAll('drillResults')]).then(([allSkills, allResults]) => {
-      setState({
-        skillProgress: allSkills.find((s) => s.skillKey === skillKey) ?? null,
-        drillResults: allResults,
-      })
-    })
-  }, [skillKey])
+    return runLoad(
+      () => Promise.all([getAll('skillProgress'), getAll('drillResults')]),
+      ([allSkills, allResults]) => {
+        setState({
+          skillProgress: allSkills.find((s) => s.skillKey === skillKey) ?? null,
+          drillResults: allResults,
+        })
+      },
+      fail,
+    )
+  }, [skillKey, fail])
 
   const meta = skillKey ? skillMetaFor(skillKey) : undefined
 

@@ -4,6 +4,7 @@ import { AppBar, Button, Pill, Segmented } from '../../components/ui'
 import { getAll } from '../../lib/db/db'
 import { exercisesInCategory, TEMPO_OPTIONS, type ExerciseCategory } from '../../lib/exercises'
 import type { PlayRun } from '../../lib/db/types'
+import { runLoad, useLoadFailure } from '../../lib/load'
 import styles from './ExercisePickerPage.module.css'
 
 const CATEGORY_OPTIONS: { value: ExerciseCategory; label: string }[] = [
@@ -28,9 +29,9 @@ export function ExercisePickerPage() {
   const exercises = exercisesInCategory(category)
   const [selectedId, setSelectedId] = useState(exercises[0]?.id)
 
-  useEffect(() => {
-    getAll('playRuns').then(setRuns)
-  }, [])
+  const fail = useLoadFailure()
+
+  useEffect(() => runLoad(() => getAll('playRuns'), setRuns, fail), [fail])
 
   function selectCategory(next: ExerciseCategory) {
     setCategory(next)

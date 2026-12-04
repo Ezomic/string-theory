@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { TabsLayout } from './components/TabsLayout'
 import { maybeShowDailyReminder } from './lib/dailyReminder'
 import { reconcileLessonProgress } from './lib/pathProgress'
@@ -10,6 +11,7 @@ import { FoundationsDebugPage } from './pages/FoundationsDebugPage'
 import { FretboardExplorerPage } from './pages/fretboard/FretboardExplorerPage'
 import { QuizPage } from './pages/fretboard/QuizPage'
 import { HomePage } from './pages/HomePage'
+import { NotFoundPage } from './pages/NotFoundPage'
 import { LessonIntroPage } from './pages/lesson/LessonIntroPage'
 import { LessonLoopPage } from './pages/lesson/LessonLoopPage'
 import { MasterTestPage } from './pages/lesson/MasterTestPage'
@@ -45,6 +47,7 @@ function App() {
   const hydrate = useInstrumentStore((state) => state.hydrate)
   const hydrateAudioSettings = useAudioSettingsStore((state) => state.hydrate)
   const hydrateAccount = useAccountStore((state) => state.hydrate)
+  const location = useLocation()
 
   useEffect(() => {
     hydrate()
@@ -60,46 +63,49 @@ function App() {
   }, [hydrate, hydrateAudioSettings, hydrateAccount])
 
   return (
-    <Routes>
-      <Route path="/" element={<SplashPage />} />
-      <Route path="/onboarding/instrument" element={<InstrumentExperiencePage />} />
-      <Route path="/onboarding/account" element={<AccountPage />} />
-      <Route path="/placement" element={<PlacementPage />} />
+    <ErrorBoundary resetKey={location.key}>
+      <Routes>
+        <Route path="/" element={<SplashPage />} />
+        <Route path="/onboarding/instrument" element={<InstrumentExperiencePage />} />
+        <Route path="/onboarding/account" element={<AccountPage />} />
+        <Route path="/placement" element={<PlacementPage />} />
 
-      <Route element={<TabsLayout />}>
-        <Route path="/home" element={<HomePage />} />
-        <Route path="/path" element={<PathPage />} />
-        <Route path="/tools" element={<ToolsPage />} />
-        <Route path="/tools/tuner" element={<TunerPage />} />
-        <Route path="/tools/fretboard" element={<FretboardExplorerPage />} />
-        <Route path="/tools/ear" element={<EarTrainingPickerPage />} />
-        <Route path="/tools/ear/drill" element={<DrillPage />} />
-        <Route path="/tools/play" element={<ExercisePickerPage />} />
-        <Route path="/tools/riffs" element={<RiffLibraryPage />} />
-        <Route path="/tools/chords" element={<ChordLibraryPage />} />
-        <Route path="/tools/routines" element={<RoutineLibraryPage />} />
-        <Route path="/tools/sight-reading" element={<SightReadingDrillPage />} />
-        <Route path="/progress" element={<ProgressPage />} />
-        <Route path="/progress/achievements" element={<AchievementsPage />} />
-        <Route path="/progress/profile" element={<ProfilePage />} />
-        <Route path="/daily-mix" element={<DailyMixPage />} />
-      </Route>
+        <Route element={<TabsLayout />}>
+          <Route path="/home" element={<HomePage />} />
+          <Route path="/path" element={<PathPage />} />
+          <Route path="/tools" element={<ToolsPage />} />
+          <Route path="/tools/tuner" element={<TunerPage />} />
+          <Route path="/tools/fretboard" element={<FretboardExplorerPage />} />
+          <Route path="/tools/ear" element={<EarTrainingPickerPage />} />
+          <Route path="/tools/ear/drill" element={<DrillPage />} />
+          <Route path="/tools/play" element={<ExercisePickerPage />} />
+          <Route path="/tools/riffs" element={<RiffLibraryPage />} />
+          <Route path="/tools/chords" element={<ChordLibraryPage />} />
+          <Route path="/tools/routines" element={<RoutineLibraryPage />} />
+          <Route path="/tools/sight-reading" element={<SightReadingDrillPage />} />
+          <Route path="/progress" element={<ProgressPage />} />
+          <Route path="/progress/achievements" element={<AchievementsPage />} />
+          <Route path="/progress/profile" element={<ProfilePage />} />
+          <Route path="/daily-mix" element={<DailyMixPage />} />
+        </Route>
 
-      <Route path="/tools/tuner/tunings" element={<TuningPickerPage />} />
-      <Route path="/tools/fretboard/quiz" element={<QuizPage />} />
-      <Route path="/tools/play/:exerciseId" element={<PlayExercisePage />} />
-      <Route path="/tools/riffs/:riffId" element={<RiffDetailPage />} />
-      <Route path="/tools/chords/progressions/:id" element={<StrumRunnerPage kind="progression" />} />
-      <Route path="/tools/chords/patterns/:id" element={<StrumRunnerPage kind="pattern" />} />
-      <Route path="/tools/routines/:routineId" element={<RoutineRunnerPage />} />
-      <Route path="/progress/skill/:skillKey" element={<SkillDetailPage />} />
-      <Route path="/settings" element={<SettingsPage />} />
-      <Route path="/settings/microphone" element={<MicrophonePickerPage />} />
-      <Route path="/path/lesson/:lessonId" element={<LessonIntroPage />} />
-      <Route path="/path/lesson/:lessonId/loop" element={<LessonLoopPage />} />
-      <Route path="/path/lesson/:lessonId/master" element={<MasterTestPage />} />
-      <Route path="/debug" element={<FoundationsDebugPage />} />
-    </Routes>
+        <Route path="/tools/tuner/tunings" element={<TuningPickerPage />} />
+        <Route path="/tools/fretboard/quiz" element={<QuizPage />} />
+        <Route path="/tools/play/:exerciseId" element={<PlayExercisePage />} />
+        <Route path="/tools/riffs/:riffId" element={<RiffDetailPage />} />
+        <Route path="/tools/chords/progressions/:id" element={<StrumRunnerPage kind="progression" />} />
+        <Route path="/tools/chords/patterns/:id" element={<StrumRunnerPage kind="pattern" />} />
+        <Route path="/tools/routines/:routineId" element={<RoutineRunnerPage />} />
+        <Route path="/progress/skill/:skillKey" element={<SkillDetailPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/settings/microphone" element={<MicrophonePickerPage />} />
+        <Route path="/path/lesson/:lessonId" element={<LessonIntroPage />} />
+        <Route path="/path/lesson/:lessonId/loop" element={<LessonLoopPage />} />
+        <Route path="/path/lesson/:lessonId/master" element={<MasterTestPage />} />
+        <Route path="/debug" element={<FoundationsDebugPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </ErrorBoundary>
   )
 }
 

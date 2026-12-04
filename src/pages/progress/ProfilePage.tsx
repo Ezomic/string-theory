@@ -4,6 +4,7 @@ import { AppBar, BigIcon, Card, Pill } from '../../components/ui'
 import { getAll, getOne } from '../../lib/db/db'
 import type { PlacementResult, UserProfile } from '../../lib/db/types'
 import { buildExportData, downloadExport } from '../../lib/exportData'
+import { runLoad, useLoadFailure } from '../../lib/load'
 import { useInstrumentStore } from '../../store/instrumentStore'
 import styles from './ProfilePage.module.css'
 
@@ -20,13 +21,21 @@ export function ProfilePage() {
   const [level, setLevel] = useState<number | null>(null)
   const [exporting, setExporting] = useState(false)
 
-  useEffect(() => {
-    Promise.all([getOne('profile', 'local-guest'), getAll('placementResults')]).then(([p, placements]) => {
-      setProfile(p ?? null)
-      const latest = placements.sort((a: PlacementResult, b: PlacementResult) => b.takenAt.localeCompare(a.takenAt))[0]
-      setLevel(latest?.level ?? null)
-    })
-  }, [])
+  const fail = useLoadFailure()
+
+  useEffect(
+    () =>
+      runLoad(
+        () => Promise.all([getOne('profile', 'local-guest'), getAll('placementResults')]),
+        ([p, placements]) => {
+          setProfile(p ?? null)
+          const latest = placements.sort((a: PlacementResult, b: PlacementResult) => b.takenAt.localeCompare(a.takenAt))[0]
+          setLevel(latest?.level ?? null)
+        },
+        fail,
+      ),
+    [fail],
+  )
 
   async function handleExport() {
     setExporting(true)

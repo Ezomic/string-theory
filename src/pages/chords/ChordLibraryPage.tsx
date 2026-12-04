@@ -7,6 +7,7 @@ import { CHORD_PROGRESSIONS } from '../../lib/chordProgressions'
 import { CHORD_VOICINGS, chordSymbol, matchesQuality, voicingById, type VoicingQuality } from '../../lib/chordVoicings'
 import { getAll } from '../../lib/db/db'
 import type { StrumRunKind } from '../../lib/db/types'
+import { runLoad, useLoadFailure } from '../../lib/load'
 import { noteToHz, type NoteName } from '../../lib/pitch/noteMath'
 import { STROKE_GLYPHS, STRUM_PATTERNS, type StrumDifficulty } from '../../lib/strumPatterns'
 import { bestByItem, type StrumBest } from '../../lib/strumRuns'
@@ -134,9 +135,11 @@ function ShapesTab() {
 
 function useStrumBests(kind: StrumRunKind): Record<string, StrumBest> {
   const [bests, setBests] = useState<Record<string, StrumBest>>({})
-  useEffect(() => {
-    getAll('strumRuns').then((runs) => setBests(bestByItem(runs, kind)))
-  }, [kind])
+  const fail = useLoadFailure()
+  useEffect(
+    () => runLoad(() => getAll('strumRuns'), (runs) => setBests(bestByItem(runs, kind)), fail),
+    [kind, fail],
+  )
   return bests
 }
 

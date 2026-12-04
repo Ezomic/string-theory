@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AppBar, Pill, Segmented } from '../../components/ui'
 import { getAll } from '../../lib/db/db'
+import { runLoad, useLoadFailure } from '../../lib/load'
 import { bestScoresByRiff } from '../../lib/riffRuns'
 import { riffsByDifficulty, type RiffDifficulty } from '../../lib/riffs'
 import styles from './RiffLibraryPage.module.css'
@@ -27,9 +28,9 @@ export function RiffLibraryPage() {
   const [bestScores, setBestScores] = useState<Record<string, number>>({})
   const riffs = riffsByDifficulty(filter)
 
-  useEffect(() => {
-    getAll('riffRuns').then((runs) => setBestScores(bestScoresByRiff(runs)))
-  }, [])
+  const fail = useLoadFailure()
+
+  useEffect(() => runLoad(() => getAll('riffRuns'), (runs) => setBestScores(bestScoresByRiff(runs)), fail), [fail])
 
   return (
     <div className={styles.page}>

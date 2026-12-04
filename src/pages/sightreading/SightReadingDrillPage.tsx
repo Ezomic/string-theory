@@ -4,6 +4,7 @@ import { MicGate } from '../../components/mic/MicGate'
 import { Staff } from '../../components/Staff'
 import { AnswerGrid, AppBar, Button, Card, ProgressBar, Segmented } from '../../components/ui'
 import { levelProgressFromCorrectCount } from '../../lib/earTraining'
+import { runLoad, useLoadFailure } from '../../lib/load'
 import {
   generateSightReadingQuestion,
   getSightReadingRuns,
@@ -30,13 +31,21 @@ export function SightReadingDrillPage() {
   const [streak, setStreak] = useState(0)
   const [serveKey, setServeKey] = useState(0)
 
-  useEffect(() => {
-    getSightReadingRuns().then((runs) => {
-      const count = runs.reduce((sum, r) => sum + r.correct, 0)
-      setCorrectCount(count)
-      setQuestion(generateSightReadingQuestion(mode, levelProgressFromCorrectCount(count).level))
-    })
-  }, [mode])
+  const fail = useLoadFailure()
+
+  useEffect(
+    () =>
+      runLoad(
+        getSightReadingRuns,
+        (runs) => {
+          const count = runs.reduce((sum, r) => sum + r.correct, 0)
+          setCorrectCount(count)
+          setQuestion(generateSightReadingQuestion(mode, levelProgressFromCorrectCount(count).level))
+        },
+        fail,
+      ),
+    [mode, fail],
+  )
 
   const progress = levelProgressFromCorrectCount(correctCount)
 
