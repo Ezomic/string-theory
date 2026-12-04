@@ -36,11 +36,15 @@ export class PitchEngine {
   private rafId: number | null = null
   private listeners = new Set<PitchListener>()
   private recentHz: number[] = []
+  private run = 0
 
   /** `deviceId` selects a specific input (see Settings > Audio & mic); omitted/null uses the system default. */
   async start(deviceId?: string | null): Promise<PermissionState> {
+    this.stop()
+    const run = this.run
+    let stream: MediaStream
     try {
-      this.mediaStream = await navigator.mediaDevices.getUserMedia({
+      stream = await navigator.mediaDevices.getUserMedia({
         audio: deviceId ? { deviceId: { exact: deviceId } } : true,
       })
       this.permissionState = 'granted'
@@ -49,11 +53,18 @@ export class PitchEngine {
       return this.permissionState
     }
 
+    // stop() or another start() ran while the permission prompt was open.
+    if (run !== this.run) {
+      stream.getTracks().forEach((track) => track.stop())
+      return this.permissionState
+    }
+
+    this.mediaStream = stream
     this.audioContext = new AudioContext()
     this.analyser = this.audioContext.createAnalyser()
     this.analyser.fftSize = FFT_SIZE
 
-    const source = this.audioContext.createMediaStreamSource(this.mediaStream)
+    const source = this.audioContext.createMediaStreamSource(stream)
     source.connect(this.analyser)
 
     this.recentHz = []
@@ -63,6 +74,7 @@ export class PitchEngine {
   }
 
   stop(): void {
+    this.run += 1
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId)
       this.rafId = null
