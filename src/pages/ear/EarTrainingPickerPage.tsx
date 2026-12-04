@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { AppBar, Card, Pill, ProgressBar } from '../../components/ui'
 import { getAll } from '../../lib/db/db'
 import type { DrillResult } from '../../lib/db/types'
+import { runLoad, useLoadFailure } from '../../lib/load'
 import { DRILL_CATEGORIES, statsForCategory, type CategoryStats } from '../../lib/earTraining'
 import styles from './EarTrainingPickerPage.module.css'
 
@@ -11,9 +12,9 @@ export function EarTrainingPickerPage() {
   const navigate = useNavigate()
   const [results, setResults] = useState<DrillResult[] | null>(null)
 
-  useEffect(() => {
-    getAll('drillResults').then(setResults)
-  }, [])
+  const fail = useLoadFailure()
+
+  useEffect(() => runLoad(() => getAll('drillResults'), setResults, fail), [fail])
 
   if (!results) {
     return (

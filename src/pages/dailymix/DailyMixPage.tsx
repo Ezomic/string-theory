@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AppBar, Button, Card, Pill } from '../../components/ui'
 import { getAll } from '../../lib/db/db'
+import { runLoad, useLoadFailure } from '../../lib/load'
 import { buildDailyMix, getCompletedMixSteps, markMixStepDone, type DailyMixStep } from '../../lib/dailyMix'
 import { buildSkillsList } from '../../lib/progress'
 import styles from './DailyMixPage.module.css'
@@ -12,12 +13,20 @@ export function DailyMixPage() {
   const [steps, setSteps] = useState<DailyMixStep[] | null>(null)
   const [done, setDone] = useState<Set<string>>(new Set())
 
-  useEffect(() => {
-    Promise.all([getAll('skillProgress'), getAll('drillResults')]).then(([skillProgress, drillResults]) => {
-      setSteps(buildDailyMix(buildSkillsList(skillProgress, drillResults)))
-      setDone(getCompletedMixSteps())
-    })
-  }, [])
+  const fail = useLoadFailure()
+
+  useEffect(
+    () =>
+      runLoad(
+        () => Promise.all([getAll('skillProgress'), getAll('drillResults')]),
+        ([skillProgress, drillResults]) => {
+          setSteps(buildDailyMix(buildSkillsList(skillProgress, drillResults)))
+          setDone(getCompletedMixSteps())
+        },
+        fail,
+      ),
+    [fail],
+  )
 
   if (!steps) {
     return (

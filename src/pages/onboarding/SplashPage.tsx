@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getOne } from '../../lib/db/db'
+import { useLoadFailure } from '../../lib/load'
 import { hasSeededProgress } from '../../lib/pathProgress'
 import styles from './SplashPage.module.css'
 
@@ -10,6 +11,7 @@ const LOCAL_USER_ID = 'local-guest'
 // A1 — splash
 export function SplashPage() {
   const navigate = useNavigate()
+  const fail = useLoadFailure()
 
   useEffect(() => {
     let cancelled = false
@@ -27,12 +29,14 @@ export function SplashPage() {
         // stranding every lesson locked with no way to unlock anything.
         navigate(profile ? (seeded ? '/home' : '/placement') : '/onboarding/instrument', { replace: true })
       }, wait)
+    }, (error: unknown) => {
+      if (!cancelled) fail(error)
     })
 
     return () => {
       cancelled = true
     }
-  }, [navigate])
+  }, [navigate, fail])
 
   return (
     <div className={styles.page}>

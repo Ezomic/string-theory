@@ -5,6 +5,7 @@ import { AnswerGrid, AppBar, Button, Card, Pill, PlayButton, ProgressBar } from 
 import { playbackEngine } from '../../lib/audio/playbackEngine'
 import { getAll, putOne } from '../../lib/db/db'
 import type { DrillResult } from '../../lib/db/types'
+import { runLoad, useLoadFailure } from '../../lib/load'
 import {
   DRILL_CATEGORIES,
   LEVEL_THRESHOLDS,
@@ -61,15 +62,23 @@ export function DrillPage() {
   const [showVoiceHint, setShowVoiceHint] = useState(() => !hasSeenRandomVoiceHint())
   const [allResults, setAllResults] = useState<DrillResult[]>([])
 
-  useEffect(() => {
-    getAll('drillResults').then((results) => {
-      setAllResults(results)
-      const stats = statsForCategory(results, category)
-      setCorrectCount(stats.correctCount)
-      setQuestion(generateQuestion(category, stats.level))
-      rerollPlaybackVoice()
-    })
-  }, [category, rerollPlaybackVoice])
+  const fail = useLoadFailure()
+
+  useEffect(
+    () =>
+      runLoad(
+        () => getAll('drillResults'),
+        (results) => {
+          setAllResults(results)
+          const stats = statsForCategory(results, category)
+          setCorrectCount(stats.correctCount)
+          setQuestion(generateQuestion(category, stats.level))
+          rerollPlaybackVoice()
+        },
+        fail,
+      ),
+    [category, rerollPlaybackVoice, fail],
+  )
 
   const intervalsLevel = statsForCategory(allResults, 'intervals').level
   const isUnlocked = (c: DrillCategoryInfo) =>

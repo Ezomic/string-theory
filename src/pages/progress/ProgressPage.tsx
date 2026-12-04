@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { AppBar, BigIcon, Button, Card, Heatmap, Pill } from '../../components/ui'
 import { getAll, getOne } from '../../lib/db/db'
 import type { LessonProgress, Streak } from '../../lib/db/types'
+import { useLoadFailure } from '../../lib/load'
 import { buildSkillsList, isProgressEmpty, type SkillDisplay } from '../../lib/progress'
 import { getAllPracticeSessions, last28DaysHeatmap, totalPracticeMinutes } from '../../lib/practiceLog'
 import styles from './ProgressPage.module.css'
@@ -20,6 +21,7 @@ interface ProgressData {
 export function ProgressPage() {
   const navigate = useNavigate()
   const [data, setData] = useState<ProgressData | null>(null)
+  const fail = useLoadFailure()
 
   useEffect(() => {
     let cancelled = false
@@ -44,11 +46,13 @@ export function ProgressPage() {
       })
     }
 
-    load()
+    load().catch((error: unknown) => {
+      if (!cancelled) fail(error)
+    })
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [fail])
 
   if (!data) {
     return (
