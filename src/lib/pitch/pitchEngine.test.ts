@@ -166,8 +166,7 @@ describe('PitchEngine', () => {
     expect(listener).toHaveBeenCalledTimes(1)
   })
 
-  // Known bug: start() does not check whether stop() ran while getUserMedia was pending.
-  it.fails('releases the mic when stop() runs before the permission prompt resolves', async () => {
+  it('releases the mic when stop() runs before the permission prompt resolves', async () => {
     const { stream, track } = fakeStream()
     let grant: (value: unknown) => void = () => undefined
     stubMic(() => new Promise((resolve) => (grant = resolve)))
@@ -182,8 +181,7 @@ describe('PitchEngine', () => {
     expect(frames).toHaveLength(0)
   })
 
-  // Known bug: a second start() overwrites the first stream and context without stopping them.
-  it.fails('does not orphan the first stream when start() runs twice', async () => {
+  it('does not orphan the first stream when start() runs twice', async () => {
     const first = fakeStream()
     const second = fakeStream()
     const streams = [first.stream, second.stream]
