@@ -47,9 +47,25 @@ const DB_VERSION = 5
 
 let dbPromise: Promise<IDBPDatabase<StringTheoryDB>> | null = null
 
+export class DatabaseBlockedError extends Error {
+  constructor() {
+    super('Another String Theory window is holding an older version of the database open.')
+    this.name = 'DatabaseBlockedError'
+  }
+}
+
 export function getDB(): Promise<IDBPDatabase<StringTheoryDB>> {
   if (!dbPromise) {
-    dbPromise = openDB<StringTheoryDB>(DB_NAME, DB_VERSION, {
+    let wasBlocked = false
+    let rejectBlocked: (error: DatabaseBlockedError) => void = () => {}
+    const blocked = new Promise<never>((_, reject) => {
+      rejectBlocked = reject
+    })
+    const forget = () => {
+      if (dbPromise === current) dbPromise = null
+    }
+
+    const opening = openDB<StringTheoryDB>(DB_NAME, DB_VERSION, {
       upgrade(db, oldVersion) {
         if (oldVersion < 1) {
           db.createObjectStore('profile', { keyPath: 'id' })
@@ -95,7 +111,29 @@ export function getDB(): Promise<IDBPDatabase<StringTheoryDB>> {
           db.createObjectStore('strumRuns', { keyPath: 'id' })
         }
       },
+      blocked() {
+        wasBlocked = true
+        forget()
+        rejectBlocked(new DatabaseBlockedError())
+      },
+      blocking(_currentVersion, _blockedVersion, event) {
+        ;(event.target as IDBDatabase).close()
+        forget()
+        window.location.reload()
+      },
+      terminated: forget,
     })
+
+    // A blocked open still completes once the other window closes. This page has already
+    // shown the error by then, so the late connection is released instead of kept.
+    opening.then(
+      (db) => {
+        if (wasBlocked) db.close()
+      },
+      () => {},
+    )
+    const current = Promise.race([opening, blocked])
+    dbPromise = current
   }
   return dbPromise
 }

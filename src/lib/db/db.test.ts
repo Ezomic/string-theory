@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
-import { IDBFactory } from 'fake-indexeddb'
-import { openDB } from 'idb'
+import { forceCloseDatabase, IDBFactory } from 'fake-indexeddb'
+import { openDB, unwrap } from 'idb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { deleteOne, getAll, getDB, getOne, putFromRemote, putOne } from './db'
 import type { Settings, UserProfile } from './types'
@@ -94,6 +94,55 @@ describe('schema upgrades', () => {
     expect([...db.objectStoreNames]).toContain('strumRuns')
     expect(await fresh.getOne('riffRuns', 'kept')).toMatchObject({ riffId: 'blues-shuffle', score: 80 })
     db.close()
+  })
+})
+
+describe('another window holding the database', () => {
+  beforeEach(() => {
+    vi.stubGlobal('indexedDB', new IDBFactory())
+    vi.resetModules()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  })
+
+  it('rejects with a typed error when an older window blocks the upgrade, and reopens once it closes', async () => {
+    const oldWindow = await openDB('string-theory', 4)
+    const fresh = await import('./db')
+
+    await expect(fresh.getDB()).rejects.toBeInstanceOf(fresh.DatabaseBlockedError)
+
+    oldWindow.close()
+    const db = await fresh.getDB()
+    expect(db.version).toBe(5)
+    db.close()
+  })
+
+  it('closes its own connection and reloads when a newer version wants to upgrade', async () => {
+    const reload = vi.fn()
+    vi.stubGlobal('window', { location: { reload } })
+    const fresh = await import('./db')
+    await fresh.getDB()
+
+    const newer = await openDB('string-theory', 6)
+
+    expect(newer.version).toBe(6)
+    expect(reload).toHaveBeenCalledOnce()
+    newer.close()
+  })
+
+  it('opens a new connection after the browser drops the old one', async () => {
+    const fresh = await import('./db')
+    const first = await fresh.getDB()
+
+    // fake-indexeddb types this parameter as the IDBDatabase constructor, but it takes an instance.
+    forceCloseDatabase(unwrap(first) as never)
+    const second = await fresh.getDB()
+
+    expect(second).not.toBe(first)
+    second.close()
   })
 })
 
